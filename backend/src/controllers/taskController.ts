@@ -6,7 +6,15 @@ const taskService = new TaskService();
 export class TaskController {
     async create(req: Request, res: Response, next: NextFunction) {
         try {
-            const task = await taskService.createTask(req.body);
+            const userId = req.user?.userId;
+            if (!userId) {
+                return res.status(401).json({ message: 'User not authenticated' });
+            }
+
+            const task = await taskService.createTask({
+                ...req.body,
+                userId,
+            });
             res.status(201).json(task);
         } catch (error) {
             next(error);

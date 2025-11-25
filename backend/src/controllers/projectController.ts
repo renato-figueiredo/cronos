@@ -6,7 +6,15 @@ const projectService = new ProjectService();
 export class ProjectController {
     async create(req: Request, res: Response, next: NextFunction) {
         try {
-            const project = await projectService.createProject(req.body);
+            const userId = req.user?.userId;
+            if (!userId) {
+                return res.status(401).json({ message: 'User not authenticated' });
+            }
+
+            const project = await projectService.createProject({
+                ...req.body,
+                userId,
+            });
             res.status(201).json(project);
         } catch (error) {
             next(error);
