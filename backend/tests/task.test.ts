@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import app from '../src/app';
 import { PrismaClient } from '@prisma/client';
@@ -15,7 +16,9 @@ describe('Task API', () => {
             },
         });
         // Clean database
+        await prisma.taskTemplate.deleteMany();
         await prisma.task.deleteMany();
+        await prisma.workday.deleteMany();
         await prisma.project.deleteMany();
         await prisma.user.deleteMany();
     });
@@ -33,15 +36,21 @@ describe('Task API', () => {
         await request(app).post('/api/users').send({
             name: 'Task User',
             email: 'taskuser@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
 
         // Login
         const loginRes = await request(app).post('/api/auth/login').send({
             email: 'taskuser@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
         token = loginRes.body.token;
+
+        // Start Workday (Required for tasks now)
+        await request(app)
+            .post('/api/workdays/start')
+            .set('Authorization', `Bearer ${token}`)
+            .send({});
 
         // Create Project
         const projectRes = await request(app)
@@ -99,6 +108,7 @@ describe('Task API', () => {
 
         expect(res.statusCode).toEqual(200);
         expect(res.body.startTime).not.toBeNull();
+        expect(res.body.isRunning).toBe(true);
     });
 
     it('should not start timer if already running', async () => {
@@ -118,7 +128,27 @@ describe('Task API', () => {
 
         expect(res.statusCode).toEqual(200);
         expect(res.body.startTime).toBeNull();
+        expect(res.body.isRunning).toBe(false);
         expect(res.body.duration).toBeGreaterThan(0);
+    });
+
+    it('should create a retroactive task', async () => {
+        const res = await request(app)
+            .post('/api/tasks/retroactive')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                title: 'Retro Task',
+                projectId: projectId,
+                targetDate: new Date().toISOString(),
+                duration: 60, // 1 minute
+                startTime: '10:00',
+                endTime: '10:01'
+            });
+
+        expect(res.statusCode).toEqual(201);
+        expect(res.body.title).toBe('Retro Task');
+        expect(res.body.duration).toBe(3600);
+        expect(res.body.isRetroactive).toBe(true);
     });
 
     it('should update a task', async () => {

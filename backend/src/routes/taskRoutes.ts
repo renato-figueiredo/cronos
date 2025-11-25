@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { TaskController } from '../controllers/taskController';
 import { authMiddleware } from '../middlewares/authMiddleware';
 import { validate } from '../middlewares/validateMiddleware';
-import { createTaskSchema, updateTaskSchema } from '../schemas/taskSchema';
+import { createTaskSchema, updateTaskSchema, createRetroactiveTaskSchema } from '../schemas/taskSchema';
 
 const router = Router();
 const taskController = new TaskController();
@@ -381,5 +381,46 @@ router.post('/:id/start', taskController.startTimer);
  *         description: Tarefa não encontrada
  */
 router.post('/:id/stop', taskController.stopTimer);
+
+/**
+ * @swagger
+ * /tasks/retroactive:
+ *   post:
+ *     summary: Criar uma tarefa retroativa (já concluída)
+ *     tags: [Tarefas]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - userId
+ *               - targetDate
+ *               - duration
+ *             properties:
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               projectId:
+ *                 type: string
+ *               targetDate:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Data da tarefa (ISO 8601)
+ *               duration:
+ *                 type: integer
+ *                 description: Duração em minutos
+ *     responses:
+ *       201:
+ *         description: Tarefa retroativa criada com sucesso
+ *       400:
+ *         description: Erro de validação ou limite diário excedido
+ */
+router.post('/retroactive', validate(createRetroactiveTaskSchema), taskController.createRetroactive);
 
 export default router;

@@ -22,3 +22,13 @@ export const updateTaskSchema = z.object({
         dueDate: z.string().datetime().optional(),
     }),
 });
+
+export const createRetroactiveTaskSchema = z.object({
+    body: z.object({
+        title: z.string().min(1, 'Title is required'),
+        description: z.string().optional(),
+        projectId: z.string().uuid('Invalid project ID').optional(),
+        targetDate: z.string().datetime(),
+        duration: z.number().int().positive('Duration must be positive'),
+    }),
+});

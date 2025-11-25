@@ -1,16 +1,21 @@
 import { Request, Response, NextFunction } from 'express';
 import { TaskService } from '../services/taskService';
-
-const taskService = new TaskService();
+import { TimerHandler } from '../websocket/timerHandler';
 
 export class TaskController {
-    async create(req: Request, res: Response, next: NextFunction) {
+    private getService(req: Request): TaskService {
+        const timerHandler = req.app.get('timerHandler') as TimerHandler;
+        return new TaskService(timerHandler);
+    }
+
+    create = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const userId = req.user?.userId;
             if (!userId) {
                 return res.status(401).json({ message: 'User not authenticated' });
             }
 
+            const taskService = this.getService(req);
             const task = await taskService.createTask({
                 ...req.body,
                 userId,
@@ -19,10 +24,11 @@ export class TaskController {
         } catch (error) {
             next(error);
         }
-    }
+    };
 
-    async getAll(req: Request, res: Response, next: NextFunction) {
+    getAll = async (req: Request, res: Response, next: NextFunction) => {
         try {
+            const taskService = this.getService(req);
             const filters = {
                 userId: req.query.userId as string,
                 projectId: req.query.projectId as string,
@@ -33,50 +39,71 @@ export class TaskController {
         } catch (error) {
             next(error);
         }
-    }
+    };
 
-    async getOne(req: Request, res: Response, next: NextFunction) {
+    getOne = async (req: Request, res: Response, next: NextFunction) => {
         try {
+            const taskService = this.getService(req);
             const task = await taskService.getTaskById(req.params.id);
             res.status(200).json(task);
         } catch (error) {
             next(error);
         }
-    }
+    };
 
-    async update(req: Request, res: Response, next: NextFunction) {
+    update = async (req: Request, res: Response, next: NextFunction) => {
         try {
+            const taskService = this.getService(req);
             const task = await taskService.updateTask(req.params.id, req.body);
             res.status(200).json(task);
         } catch (error) {
             next(error);
         }
-    }
+    };
 
-    async delete(req: Request, res: Response, next: NextFunction) {
+    delete = async (req: Request, res: Response, next: NextFunction) => {
         try {
+            const taskService = this.getService(req);
             await taskService.deleteTask(req.params.id);
             res.status(204).send();
         } catch (error) {
             next(error);
         }
-    }
+    };
 
-    async startTimer(req: Request, res: Response, next: NextFunction) {
+    startTimer = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const task = await taskService.startTimer(req.params.id);
+            const userId = req.user!.userId;
+            const taskService = this.getService(req);
+            const task = await taskService.startTimer(req.params.id, userId);
             res.status(200).json(task);
         } catch (error) {
             next(error);
         }
-    }
+    };
 
-    async stopTimer(req: Request, res: Response, next: NextFunction) {
+    stopTimer = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const task = await taskService.stopTimer(req.params.id);
+            const userId = req.user!.userId;
+            const taskService = this.getService(req);
+            const task = await taskService.stopTimer(req.params.id, userId);
             res.status(200).json(task);
         } catch (error) {
             next(error);
         }
-    }
+    };
+
+    createRetroactive = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const userId = req.user!.userId;
+            const taskService = this.getService(req);
+            const task = await taskService.createRetroactiveTask({
+                ...req.body,
+                userId
+            });
+            res.status(201).json(task);
+        } catch (error) {
+            next(error);
+        }
+    };
 }

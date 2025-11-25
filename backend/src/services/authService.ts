@@ -18,13 +18,13 @@ export class AuthService {
         });
 
         if (!user) {
-            throw new AppError('Invalid credentials', 401);
+            throw new AppError('INVALID_CREDENTIALS', 401);
         }
 
         const isPasswordValid = await bcrypt.compare(password, user.password);
 
         if (!isPasswordValid) {
-            throw new AppError('Invalid credentials', 401);
+            throw new AppError('INVALID_CREDENTIALS', 401);
         }
 
         const token = jwt.sign(
@@ -49,7 +49,7 @@ export class AuthService {
             };
             return decoded;
         } catch (error) {
-            throw new AppError('Invalid token', 401);
+            throw new AppError('INVALID_TOKEN', 401);
         }
     }
 }

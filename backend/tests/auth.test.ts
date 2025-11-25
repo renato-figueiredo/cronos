@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import app from '../src/app';
 import { PrismaClient } from '@prisma/client';
@@ -15,7 +16,9 @@ describe('Auth API', () => {
             },
         });
         // Clean database
+        await prisma.taskTemplate.deleteMany();
         await prisma.task.deleteMany();
+        await prisma.workday.deleteMany();
         await prisma.project.deleteMany();
         await prisma.user.deleteMany();
     });
@@ -28,7 +31,7 @@ describe('Auth API', () => {
         const res = await request(app).post('/api/users').send({
             name: 'Auth Test User',
             email: 'auth@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
         expect(res.statusCode).toEqual(201);
         expect(res.body.email).toBe('auth@example.com');
@@ -37,7 +40,7 @@ describe('Auth API', () => {
     it('should login with valid credentials', async () => {
         const res = await request(app).post('/api/auth/login').send({
             email: 'auth@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
 
         expect(res.statusCode).toEqual(200);
@@ -64,7 +67,7 @@ describe('Auth API', () => {
     it('should access protected route with valid token', async () => {
         const loginRes = await request(app).post('/api/auth/login').send({
             email: 'auth@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
 
         const token = loginRes.body.token;

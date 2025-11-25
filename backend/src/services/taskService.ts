@@ -1,9 +1,16 @@
 import { PrismaClient, Task } from '@prisma/client';
 import { AppError } from '../utils/AppError';
+import { WorkdayService } from './workdayService';
+import { TimerHandler } from '../websocket/timerHandler';
 
 const prisma = new PrismaClient();
 
 export class TaskService {
+    private timerHandler?: TimerHandler;
+
+    constructor(timerHandler?: TimerHandler) {
+        this.timerHandler = timerHandler;
+    }
     async createTask(data: {
         title: string;
         description?: string;
@@ -14,12 +21,12 @@ export class TaskService {
     }): Promise<Task> {
         // Verify user
         const user = await prisma.user.findUnique({ where: { id: data.userId } });
-        if (!user) throw new AppError('User not found', 404);
+        if (!user) throw new AppError('USER_NOT_FOUND', 404);
 
         // Verify project if provided
         if (data.projectId) {
             const project = await prisma.project.findUnique({ where: { id: data.projectId } });
-            if (!project) throw new AppError('Project not found', 404);
+            if (!project) throw new AppError('PROJECT_NOT_FOUND', 404);
         }
 
         return await prisma.task.create({
@@ -57,13 +64,13 @@ export class TaskService {
             },
         });
 
-        if (!task) throw new AppError('Task not found', 404);
+        if (!task) throw new AppError('TASK_NOT_FOUND', 404);
         return task;
     }
 
     async updateTask(id: string, data: Partial<Task>): Promise<Task> {
         const task = await prisma.task.findUnique({ where: { id } });
-        if (!task) throw new AppError('Task not found', 404);
+        if (!task) throw new AppError('TASK_NOT_FOUND', 404);
 
         return await prisma.task.update({
             where: { id },
@@ -73,44 +80,153 @@ export class TaskService {
 
     async deleteTask(id: string): Promise<void> {
         const task = await prisma.task.findUnique({ where: { id } });
-        if (!task) throw new AppError('Task not found', 404);
+        if (!task) throw new AppError('TASK_NOT_FOUND', 404);
 
         await prisma.task.delete({ where: { id } });
     }
 
     // Timer Logic
-    async startTimer(id: string): Promise<Task> {
+    async startTimer(id: string, userId: string): Promise<Task> {
         const task = await prisma.task.findUnique({ where: { id } });
-        if (!task) throw new AppError('Task not found', 404);
+        if (!task) throw new AppError('TASK_NOT_FOUND', 404);
+        if (task.userId !== userId) throw new AppError('UNAUTHORIZED', 403);
 
-        if (task.startTime) {
-            throw new AppError('Timer already running', 400);
+        if (task.isRunning) {
+            throw new AppError('TIMER_ALREADY_RUNNING', 400);
         }
 
-        return await prisma.task.update({
-            where: { id },
-            data: { startTime: new Date() },
+        // Check active workday
+        const activeWorkday = await prisma.workday.findFirst({
+            where: { userId, isActive: true }
         });
+
+        if (!activeWorkday) {
+            // Check user preferences for auto-start
+            const user = await prisma.user.findUnique({ where: { id: userId } });
+            const prefs = user?.preferences as { autoStartWorkday?: boolean } | null;
+
+            if (prefs?.autoStartWorkday) {
+                // Auto-create workday
+                const start = new Date();
+                const date = new Date(start);
+                date.setHours(0, 0, 0, 0);
+
+                await prisma.workday.create({
+                    data: {
+                        userId,
+                        startTime: start,
+                        date: date,
+                        isActive: true
+                    }
+                });
+
+                // Fetch the newly created workday
+                const newWorkday = await prisma.workday.findFirst({ where: { userId, isActive: true } });
+                if (newWorkday) {
+                    // Link task to new workday
+                    await prisma.task.update({
+                        where: { id },
+                        data: { workdayId: newWorkday.id }
+                    });
+                }
+            } else {
+                throw new AppError('WORKDAY_REQUIRED', 409);
+            }
+        } else {
+            // If task is not linked to any workday, link it to current
+            if (!task.workdayId) {
+                await prisma.task.update({
+                    where: { id },
+                    data: { workdayId: activeWorkday.id }
+                });
+            } else if (task.workdayId !== activeWorkday.id) {
+                // Task belongs to a different workday
+                throw new AppError('TASK_DIFFERENT_WORKDAY', 400);
+            }
+        }
+
+        const updatedTask = await prisma.task.update({
+            where: { id },
+            data: {
+                startTime: new Date(),
+                isRunning: true
+            },
+        });
+
+        if (this.timerHandler) {
+            this.timerHandler.notifyTaskStarted(userId, updatedTask);
+        }
+
+        return updatedTask;
     }
 
-    async stopTimer(id: string): Promise<Task> {
+    async stopTimer(id: string, userId: string): Promise<Task> {
         const task = await prisma.task.findUnique({ where: { id } });
-        if (!task) throw new AppError('Task not found', 404);
+        if (!task) throw new AppError('TASK_NOT_FOUND', 404);
+        if (task.userId !== userId) throw new AppError('UNAUTHORIZED', 403);
 
-        if (!task.startTime) {
-            throw new AppError('Timer is not running', 400);
+        if (!task.isRunning || !task.startTime) {
+            throw new AppError('TIMER_NOT_RUNNING', 400);
         }
 
         const now = new Date();
         const elapsedSeconds = Math.floor((now.getTime() - task.startTime.getTime()) / 1000);
         const newDuration = task.duration + elapsedSeconds;
 
-        return await prisma.task.update({
+        const updatedTask = await prisma.task.update({
             where: { id },
             data: {
                 startTime: null,
+                isRunning: false,
                 duration: newDuration,
             },
+        });
+
+        if (this.timerHandler) {
+            this.timerHandler.notifyTaskStopped(userId, updatedTask);
+        }
+
+        return updatedTask;
+    }
+
+    async createRetroactiveTask(data: {
+        title: string;
+        description?: string;
+        projectId?: string;
+        userId: string;
+        targetDate: Date;
+        duration: number; // in minutes
+    }): Promise<Task> {
+        // Verify user
+        const user = await prisma.user.findUnique({ where: { id: data.userId } });
+        if (!user) throw new AppError('USER_NOT_FOUND', 404);
+
+        // Let's try to find a workday on that date.
+        const targetDate = new Date(data.targetDate);
+        targetDate.setHours(0, 0, 0, 0);
+
+        const workday = await prisma.workday.findFirst({
+            where: {
+                userId: data.userId,
+                date: targetDate
+            }
+        });
+
+        // Validate 24h limit
+        const workdayService = new WorkdayService();
+        await workdayService.validateDailyLimit(data.userId, targetDate, data.duration * 60);
+
+        return await prisma.task.create({
+            data: {
+                title: data.title,
+                description: data.description,
+                projectId: data.projectId,
+                userId: data.userId,
+                status: 'completed', // Retroactive usually implies done
+                duration: data.duration * 60, // Convert to seconds
+                isRetroactive: true,
+                workdayId: workday?.id || null
+            }
         });
     }
 }

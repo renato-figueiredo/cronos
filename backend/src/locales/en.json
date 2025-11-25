@@ -1,0 +1,22 @@
+{
+    "START_TIME_IN_FUTURE": "Start time cannot be in the future",
+    "WORKDAY_ALREADY_ACTIVE": "There is already an active workday",
+    "WORKDAY_OVERLAP": "New workday cannot start before the previous one ended",
+    "NO_ACTIVE_WORKDAY": "No active workday found",
+    "END_TIME_BEFORE_START": "End time cannot be before start time",
+    "DAILY_LIMIT_EXCEEDED": "Daily limit of 24h exceeded",
+    "USER_ALREADY_EXISTS": "User already exists",
+    "USER_NOT_FOUND": "User not found",
+    "TEMPLATE_NOT_FOUND": "Template not found",
+    "PROJECT_NOT_FOUND": "Project not found",
+    "TASK_NOT_FOUND": "Task not found",
+    "UNAUTHORIZED": "Unauthorized",
+    "TIMER_ALREADY_RUNNING": "Timer already running",
+    "WORKDAY_REQUIRED": "No active workday. Please start a workday first.",
+    "TASK_DIFFERENT_WORKDAY": "Task belongs to a different workday. Create a new task for today.",
+    "TIMER_NOT_RUNNING": "Timer is not running",
+    "INVALID_CREDENTIALS": "Invalid credentials",
+    "INVALID_TOKEN": "Invalid token",
+    "INTERNAL_SERVER_ERROR": "Internal Server Error",
+    "VALIDATION_FAILED": "Validation failed"
+}

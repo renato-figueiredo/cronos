@@ -1,0 +1,22 @@
+{
+    "START_TIME_IN_FUTURE": "O horário de início não pode ser no futuro",
+    "WORKDAY_ALREADY_ACTIVE": "Já existe um dia de trabalho ativo",
+    "WORKDAY_OVERLAP": "O novo dia de trabalho não pode começar antes do término do anterior",
+    "NO_ACTIVE_WORKDAY": "Nenhum dia de trabalho ativo encontrado",
+    "END_TIME_BEFORE_START": "O horário de término não pode ser anterior ao horário de início",
+    "DAILY_LIMIT_EXCEEDED": "Limite diário de 24h excedido",
+    "USER_ALREADY_EXISTS": "Usuário já existe",
+    "USER_NOT_FOUND": "Usuário não encontrado",
+    "TEMPLATE_NOT_FOUND": "Modelo não encontrado",
+    "PROJECT_NOT_FOUND": "Projeto não encontrado",
+    "TASK_NOT_FOUND": "Tarefa não encontrada",
+    "UNAUTHORIZED": "Não autorizado",
+    "TIMER_ALREADY_RUNNING": "O cronômetro já está rodando",
+    "WORKDAY_REQUIRED": "Nenhum dia de trabalho ativo. Por favor, inicie um dia de trabalho primeiro.",
+    "TASK_DIFFERENT_WORKDAY": "A tarefa pertence a um dia de trabalho diferente. Crie uma nova tarefa para hoje.",
+    "TIMER_NOT_RUNNING": "O cronômetro não está rodando",
+    "INVALID_CREDENTIALS": "Credenciais inválidas",
+    "INVALID_TOKEN": "Token inválido",
+    "INTERNAL_SERVER_ERROR": "Erro Interno do Servidor",
+    "VALIDATION_FAILED": "Falha na validação"
+}

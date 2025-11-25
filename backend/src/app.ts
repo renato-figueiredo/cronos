@@ -73,20 +73,47 @@ app.get('/api/health', (req, res) => {
     res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
+import workdayRoutes from './routes/workdayRoutes';
+import taskTemplateRoutes from './routes/taskTemplateRoutes';
+
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/workdays', workdayRoutes);
+app.use('/api/task-templates', taskTemplateRoutes);
 
 // Global Error Handler
 app.use(errorHandler);
 
+import http from 'http';
+import { Server } from 'socket.io';
+import { setupWebSocket } from './websocket/socket';
+
 const PORT = env.PORT || 3000;
 
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: {
+        origin: '*', // Configure this properly in production
+        methods: ['GET', 'POST']
+    }
+});
+
+setupWebSocket(io);
+
+import { TimerHandler } from './websocket/timerHandler';
+const timerHandler = new TimerHandler(io);
+app.set('timerHandler', timerHandler);
+
+// Make io accessible in routes if needed (e.g. app.set('io', io))
+app.set('io', io);
+
 if (require.main === module) {
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
     });
 }
 
+export { app, io }; // Export io for testing or other uses if needed
 export default app;

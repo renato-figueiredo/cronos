@@ -16,10 +16,12 @@ export const validate =
                     return res.status(400).json({
                         status: 'error',
                         message: 'Validation failed',
-                        errors: (error as any).errors.map((e: any) => ({
-                            field: e.path.join('.'),
-                            message: e.message,
-                        })),
+                        errors: (error as any).errors.map((e: any) => {
+                            return {
+                                field: e.path.join('.'),
+                                message: e.message,
+                            };
+                        }),
                     });
                 }
                 return next(error);

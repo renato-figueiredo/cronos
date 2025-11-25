@@ -9,6 +9,7 @@ const userSelect = {
     id: true,
     name: true,
     email: true,
+    preferences: true,
     createdAt: true,
 };
 
@@ -19,7 +20,7 @@ export class UserService {
         });
 
         if (existingUser) {
-            throw new AppError('User already exists', 400);
+            throw new AppError('USER_ALREADY_EXISTS', 400);
         }
 
         const hashedPassword = await bcrypt.hash(data.password || 'default_password', 10);
@@ -43,7 +44,7 @@ export class UserService {
         });
 
         if (!user) {
-            throw new AppError('User not found', 404);
+            throw new AppError('USER_NOT_FOUND', 404);
         }
 
         return user;
@@ -59,7 +60,7 @@ export class UserService {
         const user = await prisma.user.findUnique({ where: { id } });
 
         if (!user) {
-            throw new AppError('User not found', 404);
+            throw new AppError('USER_NOT_FOUND', 404);
         }
 
         // If password is being updated, hash it
@@ -69,7 +70,7 @@ export class UserService {
 
         return await prisma.user.update({
             where: { id },
-            data,
+            data: data as any,
             select: userSelect,
         });
     }
@@ -78,7 +79,7 @@ export class UserService {
         const user = await prisma.user.findUnique({ where: { id } });
 
         if (!user) {
-            throw new AppError('User not found', 404);
+            throw new AppError('USER_NOT_FOUND', 404);
         }
 
         await prisma.user.delete({ where: { id } });

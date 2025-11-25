@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import app from '../src/app';
 import { PrismaClient } from '@prisma/client';
@@ -15,7 +16,9 @@ describe('User API', () => {
             },
         });
         // Clean database before tests
+        await prisma.taskTemplate.deleteMany();
         await prisma.task.deleteMany();
+        await prisma.workday.deleteMany();
         await prisma.project.deleteMany();
         await prisma.user.deleteMany();
     });
@@ -30,7 +33,7 @@ describe('User API', () => {
         const res = await request(app).post('/api/users').send({
             name: 'Test User',
             email: 'test@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
 
         expect(res.statusCode).toEqual(201);
@@ -44,7 +47,7 @@ describe('User API', () => {
         const res = await request(app).post('/api/users').send({
             name: 'Another User',
             email: 'test@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
 
         expect(res.statusCode).toEqual(400);

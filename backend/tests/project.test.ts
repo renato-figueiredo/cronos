@@ -16,6 +16,7 @@ describe('Project API', () => {
         });
         // Clean database before tests
         await prisma.task.deleteMany();
+        await prisma.workday.deleteMany();
         await prisma.project.deleteMany();
         await prisma.user.deleteMany();
     });
@@ -32,13 +33,13 @@ describe('Project API', () => {
         await request(app).post('/api/users').send({
             name: 'Project Owner',
             email: 'owner@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
 
         // Login
         const loginRes = await request(app).post('/api/auth/login').send({
             email: 'owner@example.com',
-            password: 'password123',
+            password: 'Password123!',
         });
 
         expect(loginRes.statusCode).toEqual(200);

@@ -11,7 +11,7 @@ export class ProjectService {
         });
 
         if (!user) {
-            throw new AppError('User not found', 404);
+            throw new AppError('USER_NOT_FOUND', 404);
         }
 
         const project = await prisma.project.create({
@@ -32,7 +32,7 @@ export class ProjectService {
         });
 
         if (!project) {
-            throw new AppError('Project not found', 404);
+            throw new AppError('PROJECT_NOT_FOUND', 404);
         }
 
         return project;
@@ -48,7 +48,7 @@ export class ProjectService {
         const project = await prisma.project.findUnique({ where: { id } });
 
         if (!project) {
-            throw new AppError('Project not found', 404);
+            throw new AppError('PROJECT_NOT_FOUND', 404);
         }
 
         return await prisma.project.update({
@@ -61,7 +61,7 @@ export class ProjectService {
         const project = await prisma.project.findUnique({ where: { id } });
 
         if (!project) {
-            throw new AppError('Project not found', 404);
+            throw new AppError('PROJECT_NOT_FOUND', 404);
         }
 
         await prisma.project.delete({ where: { id } });
