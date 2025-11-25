@@ -24,63 +24,88 @@ describe('Project API', () => {
         await prisma.$disconnect();
     });
 
-    let userId: string;
+    let token: string;
     let projectId: string;
 
-    it('should create a user first', async () => {
-        const res = await request(app).post('/api/users').send({
+    it('should create a user and login', async () => {
+        // Create user
+        await request(app).post('/api/users').send({
             name: 'Project Owner',
             email: 'owner@example.com',
             password: 'password123',
         });
-        expect(res.statusCode).toEqual(201);
-        userId = res.body.id;
+
+        // Login
+        const loginRes = await request(app).post('/api/auth/login').send({
+            email: 'owner@example.com',
+            password: 'password123',
+        });
+
+        expect(loginRes.statusCode).toEqual(200);
+        expect(loginRes.body).toHaveProperty('token');
+        token = loginRes.body.token;
     });
 
     it('should create a new project', async () => {
-        const res = await request(app).post('/api/projects').send({
-            name: 'New Project',
-            description: 'Project Description',
-            userId: userId,
-        });
+        const res = await request(app)
+            .post('/api/projects')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                name: 'New Project',
+                description: 'Project Description',
+            });
 
         expect(res.statusCode).toEqual(201);
         expect(res.body).toHaveProperty('id');
         expect(res.body.name).toBe('New Project');
-        expect(res.body.userId).toBe(userId);
         projectId = res.body.id;
     });
 
     it('should get all projects', async () => {
-        const res = await request(app).get('/api/projects');
+        const res = await request(app)
+            .get('/api/projects')
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(200);
         expect(Array.isArray(res.body)).toBeTruthy();
         expect(res.body.length).toBeGreaterThan(0);
     });
 
     it('should get a project by id', async () => {
-        const res = await request(app).get(`/api/projects/${projectId}`);
+        const res = await request(app)
+            .get(`/api/projects/${projectId}`)
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(200);
         expect(res.body.id).toBe(projectId);
-        expect(res.body.user).toBeDefined(); // Check if user info is included
+        expect(res.body.user).toBeDefined();
     });
 
     it('should update a project', async () => {
-        const res = await request(app).put(`/api/projects/${projectId}`).send({
-            name: 'Updated Project Name',
-        });
+        const res = await request(app)
+            .put(`/api/projects/${projectId}`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                name: 'Updated Project Name',
+            });
 
         expect(res.statusCode).toEqual(200);
         expect(res.body.name).toBe('Updated Project Name');
     });
 
     it('should delete a project', async () => {
-        const res = await request(app).delete(`/api/projects/${projectId}`);
+        const res = await request(app)
+            .delete(`/api/projects/${projectId}`)
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(204);
     });
 
     it('should return 404 for deleted project', async () => {
-        const res = await request(app).get(`/api/projects/${projectId}`);
+        const res = await request(app)
+            .get(`/api/projects/${projectId}`)
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(404);
     });
 });

@@ -24,38 +24,48 @@ describe('Task API', () => {
         await prisma.$disconnect();
     });
 
-    let userId: string;
+    let token: string;
     let projectId: string;
     let taskId: string;
 
-    it('should create a user and project first', async () => {
+    it('should create user, login, and create project', async () => {
         // Create User
-        const userRes = await request(app).post('/api/users').send({
+        await request(app).post('/api/users').send({
             name: 'Task User',
             email: 'taskuser@example.com',
             password: 'password123',
         });
-        userId = userRes.body.id;
+
+        // Login
+        const loginRes = await request(app).post('/api/auth/login').send({
+            email: 'taskuser@example.com',
+            password: 'password123',
+        });
+        token = loginRes.body.token;
 
         // Create Project
-        const projectRes = await request(app).post('/api/projects').send({
-            name: 'Task Project',
-            userId: userId,
-        });
+        const projectRes = await request(app)
+            .post('/api/projects')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                name: 'Task Project',
+            });
         projectId = projectRes.body.id;
 
-        expect(userId).toBeDefined();
+        expect(token).toBeDefined();
         expect(projectId).toBeDefined();
     });
 
     it('should create a new task', async () => {
-        const res = await request(app).post('/api/tasks').send({
-            title: 'New Task',
-            description: 'Task Description',
-            userId: userId,
-            projectId: projectId,
-            priority: 'high',
-        });
+        const res = await request(app)
+            .post('/api/tasks')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                title: 'New Task',
+                description: 'Task Description',
+                projectId: projectId,
+                priority: 'high',
+            });
 
         expect(res.statusCode).toEqual(201);
         expect(res.body.title).toBe('New Task');
@@ -64,49 +74,70 @@ describe('Task API', () => {
     });
 
     it('should get all tasks', async () => {
-        const res = await request(app).get('/api/tasks');
+        const res = await request(app)
+            .get('/api/tasks')
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(200);
         expect(res.body.length).toBeGreaterThan(0);
     });
 
     it('should filter tasks by project', async () => {
-        const res = await request(app).get(`/api/tasks?projectId=${projectId}`);
+        const res = await request(app)
+            .get(`/api/tasks?projectId=${projectId}`)
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(200);
         expect(res.body.length).toBe(1);
         expect(res.body[0].projectId).toBe(projectId);
     });
 
     it('should start the timer', async () => {
-        const res = await request(app).post(`/api/tasks/${taskId}/start`);
+        const res = await request(app)
+            .post(`/api/tasks/${taskId}/start`)
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(200);
         expect(res.body.startTime).not.toBeNull();
     });
 
     it('should not start timer if already running', async () => {
-        const res = await request(app).post(`/api/tasks/${taskId}/start`);
+        const res = await request(app)
+            .post(`/api/tasks/${taskId}/start`)
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(400);
     });
 
     it('should stop the timer', async () => {
-        // Wait a bit to ensure duration > 0 (mocking time passage might be flaky, so we just check logic)
         await new Promise((r) => setTimeout(r, 1100));
 
-        const res = await request(app).post(`/api/tasks/${taskId}/stop`);
+        const res = await request(app)
+            .post(`/api/tasks/${taskId}/stop`)
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(200);
         expect(res.body.startTime).toBeNull();
         expect(res.body.duration).toBeGreaterThan(0);
     });
 
     it('should update a task', async () => {
-        const res = await request(app).put(`/api/tasks/${taskId}`).send({
-            status: 'completed',
-        });
+        const res = await request(app)
+            .put(`/api/tasks/${taskId}`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                status: 'completed',
+            });
+
         expect(res.statusCode).toEqual(200);
         expect(res.body.status).toBe('completed');
     });
 
     it('should delete a task', async () => {
-        const res = await request(app).delete(`/api/tasks/${taskId}`);
+        const res = await request(app)
+            .delete(`/api/tasks/${taskId}`)
+            .set('Authorization', `Bearer ${token}`);
+
         expect(res.statusCode).toEqual(204);
     });
 });
