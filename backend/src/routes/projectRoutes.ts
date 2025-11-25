@@ -1,8 +1,14 @@
 import { Router } from 'express';
 import { ProjectController } from '../controllers/projectController';
+import { authMiddleware } from '../middlewares/authMiddleware';
+import { validate } from '../middlewares/validateMiddleware';
+import { createProjectSchema, updateProjectSchema } from '../schemas/projectSchema';
 
 const router = Router();
 const projectController = new ProjectController();
+
+// Apply auth middleware to all routes
+router.use(authMiddleware);
 
 /**
  * @swagger
@@ -17,6 +23,8 @@ const projectController = new ProjectController();
  *   post:
  *     summary: Cria um novo projeto
  *     tags: [Projetos]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -25,23 +33,73 @@ const projectController = new ProjectController();
  *             type: object
  *             required:
  *               - name
- *               - userId
  *             properties:
  *               name:
  *                 type: string
+ *                 example: "Website Redesign"
  *               description:
  *                 type: string
- *               userId:
- *                 type: string
+ *                 example: "Overhaul of the corporate website with new branding."
  *     responses:
  *       201:
  *         description: Projeto criado com sucesso
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                   example: "cm3t5z7j00000vj0j2n5n5n5n"
+ *                 name:
+ *                   type: string
+ *                   example: "Website Redesign"
+ *                 description:
+ *                   type: string
+ *                   example: "Overhaul of the corporate website with new branding."
+ *                 userId:
+ *                   type: string
+ *                   example: "cm3t5z7j00000vj0j2n5n5n5n"
+ *                 createdAt:
+ *                   type: string
+ *                   format: date-time
+ *                   example: "2024-05-20T10:00:00.000Z"
+ *                 updatedAt:
+ *                   type: string
+ *                   format: date-time
+ *                   example: "2024-05-20T10:00:00.000Z"
  *       400:
- *         description: Erro na requisição
- *       404:
- *         description: Usuário não encontrado
+ *         description: Dados inválidos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Name is required"
+ *       401:
+ *         description: Não autenticado (Token ausente ou inválido)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Unauthorized"
+ *       500:
+ *         description: Erro interno do servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Internal server error"
  */
-router.post('/', projectController.create);
+router.post('/', validate(createProjectSchema), projectController.create);
 
 /**
  * @swagger
@@ -49,9 +107,54 @@ router.post('/', projectController.create);
  *   get:
  *     summary: Lista todos os projetos
  *     tags: [Projetos]
+ *     security:
+ *       - bearerAuth: []
  *     responses:
  *       200:
  *         description: Lista de projetos
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: string
+ *                     example: "cm3t5z7j00000vj0j2n5n5n5n"
+ *                   name:
+ *                     type: string
+ *                     example: "Website Redesign"
+ *                   description:
+ *                     type: string
+ *                     example: "Overhaul of the corporate website with new branding."
+ *                   userId:
+ *                     type: string
+ *                     example: "cm3t5z7j00000vj0j2n5n5n5n"
+ *                   createdAt:
+ *                     type: string
+ *                     format: date-time
+ *                     example: "2024-05-20T10:00:00.000Z"
+ *       401:
+ *         description: Não autenticado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Unauthorized"
+ *       500:
+ *         description: Erro interno do servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Internal server error"
  */
 router.get('/', projectController.getAll);
 
@@ -61,6 +164,8 @@ router.get('/', projectController.getAll);
  *   get:
  *     summary: Busca um projeto pelo ID
  *     tags: [Projetos]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -71,8 +176,57 @@ router.get('/', projectController.getAll);
  *     responses:
  *       200:
  *         description: Detalhes do projeto
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                   example: "cm3t5z7j00000vj0j2n5n5n5n"
+ *                 name:
+ *                   type: string
+ *                   example: "Website Redesign"
+ *                 description:
+ *                   type: string
+ *                   example: "Overhaul of the corporate website with new branding."
+ *                 userId:
+ *                   type: string
+ *                   example: "cm3t5z7j00000vj0j2n5n5n5n"
+ *                 createdAt:
+ *                   type: string
+ *                   format: date-time
+ *                   example: "2024-05-20T10:00:00.000Z"
+ *       401:
+ *         description: Não autenticado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Unauthorized"
  *       404:
  *         description: Projeto não encontrado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Project not found"
+ *       500:
+ *         description: Erro interno do servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Internal server error"
  */
 router.get('/:id', projectController.getOne);
 
@@ -82,6 +236,8 @@ router.get('/:id', projectController.getOne);
  *   put:
  *     summary: Atualiza um projeto
  *     tags: [Projetos]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -103,10 +259,12 @@ router.get('/:id', projectController.getOne);
  *     responses:
  *       200:
  *         description: Projeto atualizado
+ *       401:
+ *         description: Não autenticado
  *       404:
  *         description: Projeto não encontrado
  */
-router.put('/:id', projectController.update);
+router.put('/:id', validate(updateProjectSchema), projectController.update);
 
 /**
  * @swagger
@@ -114,6 +272,8 @@ router.put('/:id', projectController.update);
  *   delete:
  *     summary: Remove um projeto
  *     tags: [Projetos]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: id
@@ -124,6 +284,8 @@ router.put('/:id', projectController.update);
  *     responses:
  *       204:
  *         description: Projeto removido com sucesso
+ *       401:
+ *         description: Não autenticado
  *       404:
  *         description: Projeto não encontrado
  */

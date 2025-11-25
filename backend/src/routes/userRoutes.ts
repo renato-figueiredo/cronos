@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { UserController } from '../controllers/userController';
+import { validate } from '../middlewares/validateMiddleware';
+import { createUserSchema, updateUserSchema } from '../schemas/userSchema';
 
 const router = Router();
 const userController = new UserController();
@@ -36,10 +38,42 @@ const userController = new UserController();
  *     responses:
  *       201:
  *         description: Usuário criado com sucesso
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                   example: "cm3t5z7j00000vj0j2n5n5n5n"
+ *                 name:
+ *                   type: string
+ *                   example: "John Doe"
+ *                 email:
+ *                   type: string
+ *                   example: "john@example.com"
  *       400:
- *         description: Usuário já existe
+ *         description: Dados inválidos ou usuário já existe
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "User already exists"
+ *       500:
+ *         description: Erro interno do servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Internal server error"
  */
-router.post('/', userController.create);
+router.post('/', validate(createUserSchema), userController.create);
 
 /**
  * @swagger
@@ -50,6 +84,32 @@ router.post('/', userController.create);
  *     responses:
  *       200:
  *         description: Lista de usuários
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: string
+ *                     example: "cm3t5z7j00000vj0j2n5n5n5n"
+ *                   name:
+ *                     type: string
+ *                     example: "John Doe"
+ *                   email:
+ *                     type: string
+ *                     example: "john@example.com"
+ *       500:
+ *         description: Erro interno do servidor
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: "Internal server error"
  */
 router.get('/', userController.getAll);
 
@@ -104,7 +164,7 @@ router.get('/:id', userController.getOne);
  *       404:
  *         description: Usuário não encontrado
  */
-router.put('/:id', userController.update);
+router.put('/:id', validate(updateUserSchema), userController.update);
 
 /**
  * @swagger
