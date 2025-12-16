@@ -1,13 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
+
 import { TaskService } from '../services/taskService';
 import { TimerHandler } from '../websocket/timerHandler';
+import { sanitizeResponse } from '../utils/sanitizer';
 
 export class TaskController {
-    private getService(req: Request): TaskService {
-        const timerHandler = req.app.get('timerHandler') as TimerHandler;
-        return new TaskService(timerHandler);
-    }
-
     create = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const userId = req.user?.userId;
@@ -15,12 +12,12 @@ export class TaskController {
                 return res.status(401).json({ message: 'User not authenticated' });
             }
 
-            const taskService = this.getService(req);
+            const taskService = new TaskService();
             const task = await taskService.createTask({
                 ...req.body,
                 userId,
             });
-            res.status(201).json(task);
+            res.status(201).json(sanitizeResponse(task));
         } catch (error) {
             next(error);
         }
@@ -28,14 +25,16 @@ export class TaskController {
 
     getAll = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const taskService = this.getService(req);
+            const userId = req.user!.userId;
             const filters = {
-                userId: req.query.userId as string,
+                userId,
                 projectId: req.query.projectId as string,
                 status: req.query.status as string,
             };
+
+            const taskService = new TaskService();
             const tasks = await taskService.getAllTasks(filters);
-            res.status(200).json(tasks);
+            res.status(200).json(sanitizeResponse(tasks));
         } catch (error) {
             next(error);
         }
@@ -43,9 +42,10 @@ export class TaskController {
 
     getOne = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const taskService = this.getService(req);
-            const task = await taskService.getTaskById(req.params.id);
-            res.status(200).json(task);
+            const { id } = req.params;
+            const taskService = new TaskService();
+            const task = await taskService.getTaskById(id);
+            res.status(200).json(sanitizeResponse(task));
         } catch (error) {
             next(error);
         }
@@ -53,9 +53,10 @@ export class TaskController {
 
     update = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const taskService = this.getService(req);
-            const task = await taskService.updateTask(req.params.id, req.body);
-            res.status(200).json(task);
+            const { id } = req.params;
+            const taskService = new TaskService();
+            const task = await taskService.updateTask(id, req.body);
+            res.status(200).json(sanitizeResponse(task));
         } catch (error) {
             next(error);
         }
@@ -63,8 +64,9 @@ export class TaskController {
 
     delete = async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const taskService = this.getService(req);
-            await taskService.deleteTask(req.params.id);
+            const { id } = req.params;
+            const taskService = new TaskService();
+            await taskService.deleteTask(id);
             res.status(204).send();
         } catch (error) {
             next(error);
@@ -73,10 +75,11 @@ export class TaskController {
 
     startTimer = async (req: Request, res: Response, next: NextFunction) => {
         try {
+            const { id } = req.params;
             const userId = req.user!.userId;
-            const taskService = this.getService(req);
-            const task = await taskService.startTimer(req.params.id, userId);
-            res.status(200).json(task);
+            const taskService = new TaskService(req.app.get('timerHandler') as TimerHandler);
+            const task = await taskService.startTimer(id, userId);
+            res.status(200).json(sanitizeResponse(task));
         } catch (error) {
             next(error);
         }
@@ -84,10 +87,11 @@ export class TaskController {
 
     stopTimer = async (req: Request, res: Response, next: NextFunction) => {
         try {
+            const { id } = req.params;
             const userId = req.user!.userId;
-            const taskService = this.getService(req);
-            const task = await taskService.stopTimer(req.params.id, userId);
-            res.status(200).json(task);
+            const taskService = new TaskService(req.app.get('timerHandler') as TimerHandler);
+            const task = await taskService.stopTimer(id, userId);
+            res.status(200).json(sanitizeResponse(task));
         } catch (error) {
             next(error);
         }
@@ -96,12 +100,26 @@ export class TaskController {
     createRetroactive = async (req: Request, res: Response, next: NextFunction) => {
         try {
             const userId = req.user!.userId;
-            const taskService = this.getService(req);
+            const taskService = new TaskService();
             const task = await taskService.createRetroactiveTask({
                 ...req.body,
                 userId
             });
-            res.status(201).json(task);
+            res.status(201).json(sanitizeResponse(task));
+        } catch (error) {
+            next(error);
+        }
+    };
+    getActiveTask = async (req: Request, res: Response, next: NextFunction) => {
+        try {
+            const userId = req.user!.userId;
+            const taskService = new TaskService();
+            const task = await taskService.getActiveTask(userId);
+            if (!task) {
+                res.status(204).send();
+            } else {
+                res.status(200).json(sanitizeResponse(task));
+            }
         } catch (error) {
             next(error);
         }

@@ -17,7 +17,7 @@ export const updateTaskSchema = z.object({
     body: z.object({
         title: z.string().min(1).optional(),
         description: z.string().optional(),
-        status: z.enum(['pending', 'in_progress', 'completed']).optional(),
+        statusId: z.number().int().positive().optional(),
         priority: z.enum(['low', 'medium', 'high']).optional(),
         dueDate: z.string().datetime().optional(),
     }),

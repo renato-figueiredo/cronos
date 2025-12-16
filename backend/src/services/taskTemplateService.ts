@@ -63,7 +63,7 @@ export class TaskTemplateService {
                 priority: template.priority,
                 isFixedTime: template.isFixedTime,
                 fixedMinutes: template.fixedMinutes,
-                status: 'pending'
+                statusId: 1, // PENDING
             }
         });
     }

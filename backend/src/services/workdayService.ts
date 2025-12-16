@@ -13,8 +13,8 @@ export class WorkdayService {
     async startWorkday(userId: string, startTime?: Date): Promise<Workday> {
         const start = startTime ? new Date(startTime) : new Date();
 
-        // Validate start time is not in future
-        if (start > new Date()) {
+        // Validate start time is not in future (allow 1 minute buffer for clock skew)
+        if (start.getTime() > new Date().getTime() + 60000) {
             throw new AppError('START_TIME_IN_FUTURE', 400);
         }
 
@@ -84,9 +84,6 @@ export class WorkdayService {
             throw new AppError('END_TIME_BEFORE_START', 400);
         }
 
-        // Calculate total duration of this workday
-        // We could validate 24h limit here if needed, but tasks enforce it mostly.
-
         const endedWorkday = await prisma.workday.update({
             where: { id: activeWorkday.id },
             data: {
@@ -132,7 +129,6 @@ export class WorkdayService {
     }
 
     async validateDailyLimit(userId: string, date: Date, additionalSeconds: number): Promise<void> {
-
         const startOfDay = new Date(date);
         startOfDay.setHours(0, 0, 0, 0);
 
@@ -150,7 +146,6 @@ export class WorkdayService {
         for (const wd of workdays) {
             for (const task of wd.tasks) {
                 totalSeconds += task.duration;
-                // If task is running, add elapsed time
                 if (task.startTime) {
                     const now = new Date();
                     totalSeconds += Math.floor((now.getTime() - task.startTime.getTime()) / 1000);
@@ -159,7 +154,6 @@ export class WorkdayService {
         }
 
         if (totalSeconds + additionalSeconds > 24 * 3600) {
-            const remaining = (24 * 3600) - totalSeconds;
             throw new AppError('DAILY_LIMIT_EXCEEDED', 400);
         }
     }

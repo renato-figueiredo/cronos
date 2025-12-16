@@ -22,6 +22,26 @@ async function main() {
 
     console.log('✅ Test user ready');
 
+    // Seed Statuses
+    console.log('🔄 Seeding statuses...');
+    const statuses = [
+        { id: 1, code: 'TASK_PENDING', description: 'Pending', reference: 'TASK' },
+        { id: 2, code: 'TASK_IN_PROGRESS', description: 'In Progress', reference: 'TASK' },
+        { id: 3, code: 'TASK_COMPLETED', description: 'Completed', reference: 'TASK' },
+        { id: 999, code: 'TASK_DELETED', description: 'Deleted', reference: 'TASK' },
+    ];
+
+    for (const status of statuses) {
+        await prisma.status.upsert({
+            where: { id: status.id },
+            update: status,
+            create: status,
+        });
+    }
+    console.log('✅ Statuses seeded');
+
+    console.log('🎉 Database seeded successfully!');
+
     // Create Projects
     const project1 = await prisma.project.create({
         data: {
@@ -33,19 +53,19 @@ async function main() {
                     {
                         title: 'Design Mockups',
                         description: 'Create Figma mockups for homepage and about page.',
-                        status: 'COMPLETED',
+                        statusId: 3, // COMPLETED
                         userId: user.id,
                     },
                     {
                         title: 'Frontend Development',
                         description: 'Implement React components based on designs.',
-                        status: 'IN_PROGRESS',
+                        statusId: 1, // PENDING
                         userId: user.id,
                     },
                     {
                         title: 'Backend API Integration',
                         description: 'Connect frontend to the CMS API.',
-                        status: 'PENDING',
+                        statusId: 1, // PENDING
                         userId: user.id,
                     },
                 ],
@@ -63,13 +83,13 @@ async function main() {
                     {
                         title: 'App Store Submission',
                         description: 'Prepare assets and submit to Apple App Store.',
-                        status: 'PENDING',
+                        statusId: 1, // PENDING
                         userId: user.id,
                     },
                     {
                         title: 'Beta Testing',
                         description: 'Coordinate with beta testers via TestFlight.',
-                        status: 'IN_PROGRESS',
+                        statusId: 1, // PENDING
                         userId: user.id,
                     },
                 ],

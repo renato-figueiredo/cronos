@@ -108,4 +108,20 @@ router.get('/active', workdayController.getActiveWorkday);
  */
 router.get('/date/:date', workdayController.getWorkdaysByDate);
 
+/**
+ * @swagger
+ * /workdays/active:
+ *   get:
+ *     summary: Busca o dia de trabalho ativo do usuário
+ *     tags: [Dias de Trabalho]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Dia de trabalho ativo encontrado
+ *       204:
+ *         description: Nenhum dia de trabalho ativo
+ */
+router.get('/active', workdayController.getActiveWorkday);
+
 export default router;

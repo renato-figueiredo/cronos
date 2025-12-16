@@ -35,7 +35,8 @@ export const errorHandler = (
         });
     }
 
-    console.error('ERROR', err);
+    console.error('ERROR STACK:', err.stack);
+    console.error('ERROR DETAILS:', err);
 
     const internalErrorMsg = translations['INTERNAL_SERVER_ERROR'] || 'Internal Server Error';
 

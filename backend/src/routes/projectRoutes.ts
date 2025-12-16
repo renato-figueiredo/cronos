@@ -160,6 +160,20 @@ router.get('/', projectController.getAll);
 
 /**
  * @swagger
+ * /projects/internal:
+ *   get:
+ *     summary: Busca ou cria o projeto interno do sistema
+ *     tags: [Projetos]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Projeto interno
+ */
+router.get('/internal', projectController.getInternal);
+
+/**
+ * @swagger
  * /projects/{id}:
  *   get:
  *     summary: Busca um projeto pelo ID

@@ -75,6 +75,7 @@ app.get('/api/health', (req, res) => {
 
 import workdayRoutes from './routes/workdayRoutes';
 import taskTemplateRoutes from './routes/taskTemplateRoutes';
+import reportRoutes from './routes/reportRoutes';
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
@@ -82,6 +83,7 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/workdays', workdayRoutes);
 app.use('/api/task-templates', taskTemplateRoutes);
+app.use('/api/reports', reportRoutes);
 
 // Global Error Handler
 app.use(errorHandler);

@@ -33,15 +33,30 @@ model Project {
   user        User     @relation(fields: [userId], references: [id])
   createdAt   DateTime @default(now()) @map("created_at")
   tasks       Task[]
+  isSystem    Boolean  @default(false) @map("is_system")
 
   @@map("projects")
+}
+
+
+model Status {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique // 'TASK_PENDING', 'TASK_IN_PROGRESS', etc.
+  description String
+  reference   String   // 'TASK', 'USER', 'PROJECT'
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  tasks       Task[]
+  
+  @@map("statuses")
 }
 
 model Task {
   id          String    @id @default(uuid())
   title       String
   description String?
-  status      String    @default("pending") // pending, in_progress, completed
+  statusId    Int       @default(1) @map("status_id") // References Status table
+  status      Status    @relation(fields: [statusId], references: [id])
   priority    String    @default("medium") // low, medium, high
   dueDate     DateTime? @map("due_date")
   projectId   String?   @map("project_id")

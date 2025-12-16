@@ -184,6 +184,22 @@ router.post('/', validate(createTaskSchema), taskController.create);
  *                   type: string
  *                   example: "Internal server error"
  */
+/**
+ * @swagger
+ * /tasks/active:
+ *   get:
+ *     summary: Busca a tarefa ativa do usuário
+ *     tags: [Tarefas]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Tarefa ativa encontrada
+ *       204:
+ *         description: Nenhuma tarefa ativa
+ */
+router.get('/active', taskController.getActiveTask);
+
 router.get('/', taskController.getAll);
 
 /**

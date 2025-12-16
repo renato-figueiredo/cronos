@@ -38,10 +38,36 @@ export class ProjectService {
         return project;
     }
 
-    async getAllProjects(): Promise<Project[]> {
+    async getAllProjects(userId: string): Promise<Project[]> {
         return await prisma.project.findMany({
+            where: {
+                userId,
+                isSystem: false // Hide system projects by default
+            },
             include: { user: { select: { id: true, name: true, email: true } } },
         });
+    }
+
+    async getOrCreateSystemProject(userId: string): Promise<Project> {
+        let project = await prisma.project.findFirst({
+            where: {
+                userId,
+                isSystem: true
+            }
+        });
+
+        if (!project) {
+            project = await prisma.project.create({
+                data: {
+                    name: "Internal",
+                    description: "System project for internal tasks like pauses.",
+                    userId,
+                    isSystem: true
+                }
+            });
+        }
+
+        return project;
     }
 
     async updateProject(id: string, data: Partial<Project>): Promise<Project> {

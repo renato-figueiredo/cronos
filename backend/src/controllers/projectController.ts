@@ -23,7 +23,8 @@ export class ProjectController {
 
     async getAll(req: Request, res: Response, next: NextFunction) {
         try {
-            const projects = await projectService.getAllProjects();
+            const userId = req.user!.userId;
+            const projects = await projectService.getAllProjects(userId);
             res.status(200).json(projects);
         } catch (error) {
             next(error);
@@ -33,6 +34,16 @@ export class ProjectController {
     async getOne(req: Request, res: Response, next: NextFunction) {
         try {
             const project = await projectService.getProjectById(req.params.id);
+            res.status(200).json(project);
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getInternal(req: Request, res: Response, next: NextFunction) {
+        try {
+            const userId = req.user!.userId;
+            const project = await projectService.getOrCreateSystemProject(userId);
             res.status(200).json(project);
         } catch (error) {
             next(error);

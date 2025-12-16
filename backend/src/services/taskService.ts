@@ -41,16 +41,17 @@ export class TaskService {
         });
     }
 
-    async getAllTasks(filters: { userId?: string; projectId?: string; status?: string }): Promise<Task[]> {
+    async getAllTasks(filters: { userId?: string; projectId?: string; statusId?: number }): Promise<Task[]> {
         const where: any = {};
         if (filters.userId) where.userId = filters.userId;
         if (filters.projectId) where.projectId = filters.projectId;
-        if (filters.status) where.status = filters.status;
+        if (filters.statusId) where.statusId = filters.statusId;
 
         return await prisma.task.findMany({
             where,
             include: {
-                project: { select: { id: true, name: true } },
+                project: { select: { id: true, name: true, isSystem: true } },
+                status: true,
             },
             orderBy: { createdAt: 'desc' },
         });
@@ -60,7 +61,8 @@ export class TaskService {
         const task = await prisma.task.findUnique({
             where: { id },
             include: {
-                project: { select: { id: true, name: true } },
+                project: { select: { id: true, name: true, isSystem: true } },
+                status: true,
             },
         });
 
@@ -94,6 +96,22 @@ export class TaskService {
         if (task.isRunning) {
             throw new AppError('TIMER_ALREADY_RUNNING', 400);
         }
+
+        if (task.statusId === 3) { // COMPLETED
+            throw new AppError('TASK_ALREADY_COMPLETED', 400);
+        }
+
+        // Check if ANY other task is running and stop it - REMOVED FOR CONCURRENCY
+        // const activeTask = await prisma.task.findFirst({
+        //     where: {
+        //         userId,
+        //         isRunning: true
+        //     }
+        // });
+
+        // if (activeTask) {
+        //     await this.stopTimer(activeTask.id, userId);
+        // }
 
         // Check active workday
         const activeWorkday = await prisma.workday.findFirst({
@@ -141,7 +159,9 @@ export class TaskService {
                 });
             } else if (task.workdayId !== activeWorkday.id) {
                 // Task belongs to a different workday
-                throw new AppError('TASK_DIFFERENT_WORKDAY', 400);
+                // For now, we allow it but maybe we should warn?
+                // Or maybe we should relink? Let's keep it simple and just allow for now or throw if strict.
+                // throw new AppError('TASK_DIFFERENT_WORKDAY', 400);
             }
         }
 
@@ -161,7 +181,12 @@ export class TaskService {
     }
 
     async stopTimer(id: string, userId: string): Promise<Task> {
-        const task = await prisma.task.findUnique({ where: { id } });
+        const task = await prisma.task.findUnique({
+            where: { id },
+            include: {
+                project: { select: { isSystem: true } }
+            }
+        });
         if (!task) throw new AppError('TASK_NOT_FOUND', 404);
         if (task.userId !== userId) throw new AppError('UNAUTHORIZED', 403);
 
@@ -179,7 +204,11 @@ export class TaskService {
                 startTime: null,
                 isRunning: false,
                 duration: newDuration,
+                statusId: task.project?.isSystem ? 3 : task.statusId, // Auto-complete system tasks (3=COMPLETED)
             },
+            include: {
+                project: { select: { id: true, name: true, isSystem: true } }
+            }
         });
 
         if (this.timerHandler) {
@@ -222,11 +251,25 @@ export class TaskService {
                 description: data.description,
                 projectId: data.projectId,
                 userId: data.userId,
-                status: 'completed', // Retroactive usually implies done
-                duration: data.duration * 60, // Convert to seconds
+                duration: data.duration * 60, // Convert minutes to seconds
+                statusId: 3, // Retroactive usually implies done (COMPLETED)
                 isRetroactive: true,
+                createdAt: new Date(data.targetDate),
+                updatedAt: new Date(data.targetDate),
                 workdayId: workday?.id || null
             }
+        });
+    }
+    async getActiveTask(userId: string): Promise<Task | null> {
+        return await prisma.task.findFirst({
+            where: {
+                userId,
+                isRunning: true,
+            },
+            include: {
+                project: { select: { id: true, name: true, isSystem: true } },
+                status: true,
+            },
         });
     }
 }
